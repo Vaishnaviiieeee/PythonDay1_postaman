@@ -15,7 +15,7 @@ def get_db_connection():
     connection = mysql.connector.connect(
         host="localhost",
         user="root",
-        password="root",
+        password="@Vaish2005@",
         database="student_db"
     )
     return connection
@@ -148,54 +148,54 @@ def update_student(student_id: int, student: Student):
         "message": "Student updated successfully"
     }
 
-@app.patch("/students/{student_id}")
-def patch_student(student_id: int, student: Student):
+# @app.patch("/students/{student_id}")
+# def patch_student(student_id: int, student: Student):
 
-    data = student.model_dump(exclude_unset=True)
+#     data = student.model_dump(exclude_unset=True)
 
-    if not data:
-        raise HTTPException(
-            status_code=400,
-            detail="No fields provided for update"
-        )
+#     if not data:
+#         raise HTTPException(
+#             status_code=400,
+#             detail="No fields provided for update"
+#         )
 
-    allowed_fields = {"name", "email", "course"}
+#     allowed_fields = {"name", "email", "course"}
 
-    if not set(data).issubset(allowed_fields):
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid fields"
-        )
+#     if not set(data).issubset(allowed_fields):
+#         raise HTTPException(
+#             status_code=400,
+#             detail="Invalid fields"
+#         )
 
-    connection = get_db_connection()
-    cursor = connection.cursor()
+#     connection = get_db_connection()
+#     cursor = connection.cursor()
 
-    set_clause = ", ".join(
-        [f"{field} = %s" for field in data]
-    )
+#     set_clause = ", ".join(
+#         [f"{field} = %s" for field in data]
+#     )
 
-    query = f"UPDATE students SET {set_clause} WHERE id = %s"
+#     query = f"UPDATE students SET {set_clause} WHERE id = %s"
 
-    values = tuple(data.values()) + (student_id,)
+#     values = tuple(data.values()) + (student_id,)
 
-    cursor.execute(query, values)
+#     cursor.execute(query, values)
 
-    connection.commit()
+#     connection.commit()
 
-    updated_rows = cursor.rowcount
+#     updated_rows = cursor.rowcount
 
-    cursor.close()
-    connection.close()
+#     cursor.close()
+#     connection.close()
 
-    if updated_rows == 0:
-        raise HTTPException(
-            status_code=404,
-            detail="Student not found or no changes made"
-        )
+#     if updated_rows == 0:
+#         raise HTTPException(
+#             status_code=404,
+#             detail="Student not found or no changes made"
+#         )
 
-    return {
-        "message": "Student details updated successfully"
-    }        
+#     return {
+#         "message": "Student details updated successfully"
+#     }        
 
 @app.delete("/students/{student_id}")
 def delete_student(student_id: int):
@@ -223,3 +223,55 @@ def delete_student(student_id: int):
     return {
         "message": "Student deleted successfully"
     }    
+@app.patch("/students/{student_id}")
+def patch_student(student_id: int, student: Student):
+
+    connection = get_db_connection()
+    cursor = connection.cursor()
+
+    # Check whether the student exists
+    cursor.execute(
+        "SELECT * FROM students WHERE id = %s",
+        (student_id,)
+    )
+
+    existing_student = cursor.fetchone()
+
+    if existing_student is None:
+        cursor.close()
+        connection.close()
+
+        raise HTTPException(
+            status_code=404,
+            detail="Student not found"
+        )
+
+    # Update name if provided
+    if student.name is not None:
+        cursor.execute(
+            "UPDATE students SET name = %s WHERE id = %s",
+            (student.name, student_id)
+        )
+
+    # Update email if provided
+    if student.email is not None:
+        cursor.execute(
+            "UPDATE students SET email = %s WHERE id = %s",
+            (student.email, student_id)
+        )
+
+    # Update course if provided
+    if student.course is not None:
+        cursor.execute(
+            "UPDATE students SET course = %s WHERE id = %s",
+            (student.course, student_id)
+        )
+
+    connection.commit()
+
+    cursor.close()
+    connection.close()
+
+    return {
+        "message": "Student details updated successfully"
+    }
